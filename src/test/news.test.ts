@@ -6,6 +6,7 @@ import {
   NewsType,
   NewsOrderBy,
   NewsLane,
+  TrNewsHighlightsItem,
 } from "../client/news";
 import "./client_test_suite";
 import { Region, Locale } from "../client/collections";
@@ -55,6 +56,22 @@ const mockNewsHighlightsPaginatedResponse = {
     { id: "hl_2", createdAt: "2026-06-14T00:00:00Z", ...mockNewsHighlightsResponse }
   ],
   recordCount: 2
+};
+
+const mockTrNewsHighlightsPaginatedResponse = {
+  items: [
+    {
+      id: "hl_tr_1",
+      createdAt: "2026-06-15T00:00:00Z",
+      borsaIstanbul: ["BIST 100 endeksi günü yüzde 1,2 yükselişle 10.450 puandan tamamladı."],
+      companyNews: ["THY, Haziran ayında 8,1 milyon yolcu taşıdığını açıkladı."],
+      economyAndMonetaryPolicy: ["TCMB politika faizini yüzde 45'te sabit tuttu."],
+      fxGoldAndCommodities: ["Gram altın 3.250 liradan işlem görüyor."],
+      techAndAi: [],
+      other: ["SPK yeni halka arz takvimini duyurdu."]
+    }
+  ],
+  recordCount: 1
 };
 
 const mockNewsResponse = {
@@ -133,6 +150,23 @@ describe("NewsClient", () => {
         expect(Array.isArray(item.tech)).toBe(true);
         expect(Array.isArray(item.other)).toBe(true);
       }
+    });
+
+    test("getHighlights returns TR market highlights for Region.Tr", async () => {
+      const resp = await client.getHighlights(Region.Tr, Locale.Tr);
+
+      expect(typeof resp.recordCount).toBe("number");
+      expect(resp.items.length).toBeGreaterThan(0);
+
+      const item = resp.items[0];
+      expect(typeof item.id).toBe("string");
+      expect(typeof item.createdAt).toBe("string");
+      expect(Array.isArray(item.borsaIstanbul)).toBe(true);
+      expect(Array.isArray(item.companyNews)).toBe(true);
+      expect(Array.isArray(item.economyAndMonetaryPolicy)).toBe(true);
+      expect(Array.isArray(item.fxGoldAndCommodities)).toBe(true);
+      expect(Array.isArray(item.techAndAi)).toBe(true);
+      expect(Array.isArray(item.other)).toBe(true);
     });
 
     test("getHighlights narrows to a date range", async () => {
@@ -328,14 +362,14 @@ describe("NewsClient", () => {
       test("calls correct endpoint/params and matches raw response", async () => {
         cli.request.mockResolvedValueOnce({ data: mockNewsHighlightsPaginatedResponse });
 
-        const resp = await client.getHighlights(Region.Tr, Locale.Tr);
+        const resp = await client.getHighlights(Region.Us, Locale.Tr);
 
         expect(cli.request).toHaveBeenCalledTimes(1);
         const call = cli.request.mock.calls[0][0];
 
         expect(call.method).toBe("GET");
         expect(call.url).toBe("/api/v1/news/highlights");
-        expect(call.params).toEqual({ region: Region.Tr, locale: Locale.Tr });
+        expect(call.params).toEqual({ region: Region.Us, locale: Locale.Tr });
 
         expect(resp.recordCount).toBe(2);
         expect(resp.items).toHaveLength(2);
@@ -343,6 +377,20 @@ describe("NewsClient", () => {
         expect(resp.items[0].createdAt).toBe("2026-06-15T00:00:00Z");
         expect(resp.items[0].tech).toEqual(mockNewsHighlightsResponse.tech);
         expect(resp.items[0].consumer).toEqual(mockNewsHighlightsResponse.consumer);
+      });
+
+      test("returns TR highlight fields for region tr", async () => {
+        cli.request.mockResolvedValueOnce({ data: mockTrNewsHighlightsPaginatedResponse });
+
+        const resp = await client.getHighlights(Region.Tr, Locale.Tr);
+
+        const call = cli.request.mock.calls[0][0];
+        expect(call.url).toBe("/api/v1/news/highlights");
+        expect(call.params).toEqual({ region: "tr", locale: "tr" });
+
+        const item: TrNewsHighlightsItem = resp.items[0];
+        expect(resp.recordCount).toBe(1);
+        expect(item).toEqual(mockTrNewsHighlightsPaginatedResponse.items[0]);
       });
 
       test("sends from/to/skip/top when provided", async () => {
