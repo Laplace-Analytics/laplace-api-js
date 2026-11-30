@@ -3,7 +3,7 @@ import { Locale, Region } from "./collections";
 import { PaginatedResponse } from "./capital_increase";
 import { SortDirection } from "./broker";
 
-export interface NewsHighlights {
+export interface UsNewsHighlights {
   consumer: string[];
   energyAndUtilities: string[];
   finance: string[];
@@ -13,7 +13,27 @@ export interface NewsHighlights {
   other: string[];
 }
 
-export interface NewsHighlightsItem extends NewsHighlights {
+export interface UsNewsHighlightsItem extends UsNewsHighlights {
+  id: string;
+  createdAt: string;
+}
+
+/** @deprecated Use {@link UsNewsHighlights}. */
+export type NewsHighlights = UsNewsHighlights;
+
+/** @deprecated Use {@link UsNewsHighlightsItem}. */
+export type NewsHighlightsItem = UsNewsHighlightsItem;
+
+export interface TrNewsHighlights {
+  borsaIstanbul: string[];
+  companyNews: string[];
+  economyAndMonetaryPolicy: string[];
+  fxGoldAndCommodities: string[];
+  techAndAi: string[];
+  other: string[];
+}
+
+export interface TrNewsHighlightsItem extends TrNewsHighlights {
   id: string;
   createdAt: string;
 }
@@ -281,12 +301,22 @@ export interface NewsApiSource {
 }
 
 export class NewsClient extends Client {
+  getHighlights(
+    region: Region.Tr,
+    locale: Locale,
+    options?: GetHighlightsParams
+  ): Promise<PaginatedResponse<TrNewsHighlightsItem>>;
+  getHighlights(
+    region: Region,
+    locale: Locale,
+    options?: GetHighlightsParams
+  ): Promise<PaginatedResponse<UsNewsHighlightsItem>>;
   async getHighlights(
     region: Region,
     locale: Locale,
     options?: GetHighlightsParams
-  ): Promise<PaginatedResponse<NewsHighlightsItem>> {
-    return this.sendRequest<PaginatedResponse<NewsHighlightsItem>>({
+  ): Promise<PaginatedResponse<UsNewsHighlightsItem | TrNewsHighlightsItem>> {
+    return this.sendRequest<PaginatedResponse<UsNewsHighlightsItem | TrNewsHighlightsItem>>({
       method: "GET",
       url: "/api/v1/news/highlights",
       params: {
