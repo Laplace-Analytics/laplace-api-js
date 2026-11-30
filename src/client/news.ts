@@ -307,10 +307,15 @@ export class NewsClient extends Client {
     options?: GetHighlightsParams
   ): Promise<PaginatedResponse<TrNewsHighlightsItem>>;
   getHighlights(
-    region: Region,
+    region: Region.Us,
     locale: Locale,
     options?: GetHighlightsParams
   ): Promise<PaginatedResponse<UsNewsHighlightsItem>>;
+  getHighlights(
+    region: Region,
+    locale: Locale,
+    options?: GetHighlightsParams
+  ): Promise<PaginatedResponse<UsNewsHighlightsItem | TrNewsHighlightsItem>>;
   async getHighlights(
     region: Region,
     locale: Locale,
