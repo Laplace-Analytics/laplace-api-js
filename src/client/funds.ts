@@ -196,6 +196,10 @@ export interface GetFundMajorHoldersParams {
 }
 
 export class FundsClient extends Client {
+  /**
+   * Lists funds. Without `status` every fund is listed, closed ones included;
+   * with `status` only funds with that lifecycle status are listed.
+   */
   async getFunds(region: Region, pageSize?: number, page?: number, status?: FundStatus): Promise<Fund[]> {
     const params = {
       region,
@@ -218,6 +222,11 @@ export class FundsClient extends Client {
     });
   }
 
+  /**
+   * Returns the latest portfolio distribution report of a fund. With `date`
+   * (YYYY-MM-DD) it returns the KAP report published on that day and rejects
+   * with a `LaplaceHTTPError` with httpStatus 404 when none was published.
+   */
   async getFundDistribution(symbol: string, region: Region, date?: string): Promise<FundDistribution> {
     return this.sendRequest<FundDistribution>({
       method: "GET",
@@ -226,6 +235,7 @@ export class FundsClient extends Client {
     });
   }
 
+  /** Every stored KAP portfolio distribution report of a fund, newest first. Items carry no `fundStatus`. */
   async getFundDistributionHistory(symbol: string, region: Region): Promise<FundDistribution[]> {
     return this.sendRequest<FundDistribution[]>({
       method: "GET",
@@ -234,6 +244,11 @@ export class FundsClient extends Client {
     });
   }
 
+  /**
+   * KAP disclosures in which a fund founder reports the combined stake its
+   * funds hold in a Borsa Istanbul company, newest first. `symbol` (fund) and
+   * `stockSymbol` (stock) filter the disclosures; unset options are not sent.
+   */
   async getFundMajorHolders(
     region: Region,
     options?: GetFundMajorHoldersParams
@@ -263,6 +278,10 @@ export class FundsClient extends Client {
     });
   }
 
+  /**
+   * Same prices as {@link FundsClient.getHistoricalFundPrices}, together with the fund's
+   * `fundStatus`, which is omitted when the status cannot be retrieved.
+   */
   async getHistoricalFundPricesV2(
     symbol: string,
     region: Region,
