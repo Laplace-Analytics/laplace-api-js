@@ -4,6 +4,7 @@ import "./client_test_suite";
 import {
   FundsClient,
   FundType,
+  FundStatus,
   HistoricalFundPricePeriod,
 } from "../client/funds";
 import { Region } from "../client/collections";
@@ -379,6 +380,26 @@ describe("Funds Client", () => {
             "INVALID_PERIOD" as HistoricalFundPricePeriod
           )
         ).rejects.toThrow("Invalid period");
+      });
+    });
+    describe("new fund contract requests", () => {
+      const cases: Array<{ name: string; run: (c: FundsClient) => Promise<unknown>; url: string; params: Record<string, unknown> }> = [
+        { name: "getFunds sends status when given", run: (c) => c.getFunds(Region.Tr, 10, 0, FundStatus.IN_LIQUIDATION), url: "/api/v1/fund", params: { region: Region.Tr, pageSize: 10, page: 0, status: "IN_LIQUIDATION" } },
+        { name: "getFundDistribution omits date when not given", run: (c) => c.getFundDistribution("ABC", Region.Tr), url: "/api/v1/fund/distribution", params: { symbol: "ABC", region: Region.Tr } },
+        { name: "getFundDistribution sends date when given", run: (c) => c.getFundDistribution("ABC", Region.Tr, "2026-10-31"), url: "/api/v1/fund/distribution", params: { symbol: "ABC", region: Region.Tr, date: "2026-10-31" } },
+        { name: "getFundDistributionHistory hits history endpoint", run: (c) => c.getFundDistributionHistory("ABC", Region.Tr), url: "/api/v1/fund/distribution/history", params: { symbol: "ABC", region: Region.Tr } },
+        { name: "getFundMajorHolders sends only region without options", run: (c) => c.getFundMajorHolders(Region.Tr), url: "/api/v1/fund/major-holders", params: { region: Region.Tr } },
+        { name: "getFundMajorHolders sends every given filter including page 0", run: (c) => c.getFundMajorHolders(Region.Tr, { symbol: "HEB", stockSymbol: "TUPRS", page: 0, pageSize: 20 }), url: "/api/v1/fund/major-holders", params: { region: Region.Tr, symbol: "HEB", stockSymbol: "TUPRS", page: 0, pageSize: 20 } },
+        { name: "getHistoricalFundPricesV2 hits v2 endpoint", run: (c) => c.getHistoricalFundPricesV2("ABC", Region.Tr, HistoricalFundPricePeriod.OneYear), url: "/api/v2/fund/price", params: { symbol: "ABC", region: Region.Tr, period: "1Y" } },
+      ];
+
+      test.each(cases)("$name", async ({ run, url, params }) => {
+        cli.request.mockResolvedValueOnce({ data: {} });
+        await run(client);
+        const call = cli.request.mock.calls[0][0];
+        expect(call.method).toBe("GET");
+        expect(call.url).toBe(url);
+        expect(call.params).toEqual(params);
       });
     });
   });

@@ -15,6 +15,22 @@ export enum FundType {
   UNKNOWN_FUND_TYPE = "UNKNOWN_FUND_TYPE",
 }
 
+export enum FundStatus {
+  ACTIVE = "ACTIVE",
+  SUSPENDED = "SUSPENDED",
+  IN_LIQUIDATION = "IN_LIQUIDATION",
+  LIQUIDATED = "LIQUIDATED",
+  MERGED = "MERGED",
+  UNKNOWN = "UNKNOWN",
+}
+
+export interface FundStatusInfo {
+  active: boolean;
+  status?: FundStatus;
+  statusEffectiveDate?: string;
+  statusSource?: string;
+}
+
 export interface Fund {
   assetType: AssetType;
   name: string;
@@ -24,6 +40,9 @@ export interface Fund {
   riskLevel: number;
   fundType: FundType;
   ownerSymbol: string;
+  status?: FundStatus;
+  statusEffectiveDate?: string;
+  statusSource?: string;
 }
 
 export interface FundStats {
@@ -37,11 +56,25 @@ export interface FundStats {
   sixMonthReturn: number;
   threeYearReturn: number;
   threeMonthReturn: number;
+  fundStatus?: FundStatusInfo;
 }
 
 export enum FundContentType {
   BIST_STOCK = "BIST_STOCK",
   OTHER_STOCK = "OTHER_STOCK",
+  TURKISH_EUROBOND = "TURKISH_EUROBOND",
+  FOREIGN_EUROBOND = "FOREIGN_EUROBOND",
+  LOCAL_FUND = "LOCAL_FUND",
+  FOREIGN_FUND = "FOREIGN_FUND",
+  EXCHANGE = "EXCHANGE",
+  COMMODITY = "COMMODITY",
+  GOVERNMENT_BONDS = "GOVERNMENT_BONDS",
+  REPO = "REPO",
+  REVERSE_REPO = "REVERSE_REPO",
+  PRIVATE_SECTOR_DEBT = "PRIVATE_SECTOR_DEBT",
+  VIOP_CASH_GUARANTEE = "VIOP_CASH_GUARANTEE",
+  DEPOSIT = "DEPOSIT",
+  OTHER = "OTHER",
   UNKNOWN = "UNKNOWN",
 }
 
@@ -71,10 +104,28 @@ export interface FundAsset {
   symbol: string;
   wholePercentage: number;
   categoryPercentage: number;
+  quantity: number | null;
+  marketValue: number | null;
+}
+
+export interface FundOtherHolding {
+  type: FundContentType;
+  code: string;
+  name?: string;
+  wholePercentage: number | null;
+  quantity: number | null;
+  marketValue: number | null;
 }
 
 export interface FundDistribution {
+  date: string;
+  publishedDate?: string;
+  categoryAsOfDate: string;
+  holdingsPublishedDate?: string;
+  periodEndDate?: string;
   categories: FundCategoryDistribution[];
+  otherHoldings?: FundOtherHolding[];
+  fundStatus?: FundStatusInfo;
 }
 
 export interface FundCategoryDistribution {
@@ -100,12 +151,57 @@ export interface FundHistoricalPrice {
   investorCount: number;
 }
 
+export interface FundPrices {
+  fundStatus?: FundStatusInfo;
+  prices: FundHistoricalPrice[];
+}
+
+export enum FundHolderType {
+  PORTFOLIO_MANAGER = "PORTFOLIO_MANAGER",
+  PENSION_COMPANY = "PENSION_COMPANY",
+  UNKNOWN = "UNKNOWN",
+}
+
+export enum FundOwnershipBasis {
+  UNKNOWN = "UNKNOWN",
+  CAPITAL = "CAPITAL",
+  FREE_FLOAT = "FREE_FLOAT",
+}
+
+export interface FundMajorHolderPosition {
+  symbol: string;
+  issuerName: string;
+  ownershipRatio: number | null;
+  previousOwnershipRatio: number | null;
+  ownershipBasis: FundOwnershipBasis;
+  transactionDate: string | null;
+}
+
+export interface FundMajorHolderDisclosure {
+  fundSymbols: string[];
+  holderName: string;
+  holderType: FundHolderType;
+  publishedDate: string;
+  disclosureIndex: number;
+  kapUrl: string;
+  subject: string;
+  positions: FundMajorHolderPosition[];
+}
+
+export interface GetFundMajorHoldersParams {
+  symbol?: string;
+  stockSymbol?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export class FundsClient extends Client {
-  async getFunds(region: Region, pageSize?: number, page?: number): Promise<Fund[]> {
+  async getFunds(region: Region, pageSize?: number, page?: number, status?: FundStatus): Promise<Fund[]> {
     const params = {
       region,
       ...(pageSize != null && { pageSize }),
-      ...(page != null && { page })
+      ...(page != null && { page }),
+      ...(status != null && { status })
     }
     return this.sendRequest<Fund[]>({
       method: "GET",
@@ -122,11 +218,36 @@ export class FundsClient extends Client {
     });
   }
 
-  async getFundDistribution(symbol: string, region: Region): Promise<FundDistribution> {
+  async getFundDistribution(symbol: string, region: Region, date?: string): Promise<FundDistribution> {
     return this.sendRequest<FundDistribution>({
       method: "GET",
       url: `/api/v1/fund/distribution`,
+      params: { symbol, region, ...(date != null && { date }) },
+    });
+  }
+
+  async getFundDistributionHistory(symbol: string, region: Region): Promise<FundDistribution[]> {
+    return this.sendRequest<FundDistribution[]>({
+      method: "GET",
+      url: `/api/v1/fund/distribution/history`,
       params: { symbol, region },
+    });
+  }
+
+  async getFundMajorHolders(
+    region: Region,
+    options?: GetFundMajorHoldersParams
+  ): Promise<FundMajorHolderDisclosure[]> {
+    return this.sendRequest<FundMajorHolderDisclosure[]>({
+      method: "GET",
+      url: `/api/v1/fund/major-holders`,
+      params: {
+        region,
+        ...(options?.symbol != null && { symbol: options.symbol }),
+        ...(options?.stockSymbol != null && { stockSymbol: options.stockSymbol }),
+        ...(options?.page != null && { page: options.page }),
+        ...(options?.pageSize != null && { pageSize: options.pageSize }),
+      },
     });
   }
 
@@ -138,6 +259,18 @@ export class FundsClient extends Client {
     return this.sendRequest<FundHistoricalPrice[]>({
       method: "GET",
       url: `/api/v1/fund/price`,
+      params: { symbol, region, period },
+    });
+  }
+
+  async getHistoricalFundPricesV2(
+    symbol: string,
+    region: Region,
+    period: HistoricalFundPricePeriod
+  ): Promise<FundPrices> {
+    return this.sendRequest<FundPrices>({
+      method: "GET",
+      url: `/api/v2/fund/price`,
       params: { symbol, region, period },
     });
   }
