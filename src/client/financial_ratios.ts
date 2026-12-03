@@ -24,6 +24,7 @@ export interface StockHistoricalRatios {
   threeYearGrowth: number;
   yearGrowth: number;
   finalSectorValue: number;
+  hasSector?: boolean;
   currency: Currency;
   format: HistoricalRatiosFormat;
   name: string;
