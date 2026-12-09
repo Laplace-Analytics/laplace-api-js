@@ -330,6 +330,17 @@ describe("FinancialRatios", () => {
         expect(call.params).toEqual({ symbol: "TUPRS", region: Region.Tr, slugs: "roe" });
         expect(call.params.locale).toBeUndefined();
       });
+
+      test("keeps hasSector false and leaves it undefined when absent", async () => {
+        cli.request.mockResolvedValueOnce({
+          data: [{ ...mockHistoricalRatiosResponse[0], hasSector: false }, mockHistoricalRatiosResponse[0]],
+        });
+
+        const resp = await client.getHistoricalRatios("TUPRS", [HistoricalRatiosKey.ReturnOnEquity], Region.Tr);
+
+        expect(resp[0].hasSector).toBe(false);
+        expect(resp[1].hasSector).toBeUndefined();
+      });
   
       test("bubbles up request error", async () => {
         cli.request.mockRejectedValueOnce(new Error("Invalid slugs"));
