@@ -454,6 +454,8 @@ for await (const n of newsClient.iterateNewsV2(Region.Tr, Locale.Tr, {
 if (latest) lastSync = new Date(latest - 5 * 60_000).toISOString();
 ```
 
+`maxPublisherShare` limits each publisher's share page by page; with a share below 100, cursor paging works for any `orderByFields`. Otherwise a cursor needs the default order or a single `orderByFields` entry. `asOf` can't be earlier than `2026-11-12T11:04:00Z`. `tickerRelevance` matches unclassified tickers only on items from sources that ship their own tickers, such as NewsFilter. On v2 and stream items, `publisher.id` is a stable publisher key and `publisher.url` is the publisher's website (`""` when unknown).
+
 `recordCount` is `null` when `includeTotal: false` (and in `iterateNewsV2`). `publishedAt` and `contentUpdatedAt` are `null` when unknown. `timestamp`, `timestampFrom` and `timestampTo` are deprecated: use `publishedAt` and `publishedFrom` / `publishedTo`.
 
 The API rejects unknown values with a `400`, thrown as `LaplaceHTTPError`. Its `message` carries the API's response body.
@@ -462,7 +464,7 @@ The API rejects unknown values with a `400`, thrown as `LaplaceHTTPError`. Its `
 // Lookups
 const eventTypes = await newsClient.getNewsEventTypes(Locale.Tr);
 const categories = await newsClient.getNewsCategories(Locale.Tr); // ids for categoryIds
-const lanes = await newsClient.getNewsLanes(Region.Tr);
+const lanes = await newsClient.getNewsLanes(Region.Tr, Locale.Tr); // [{ id, name }], name in the locale
 
 // Live news; the content filters go in the last argument
 const { events, cancel } = newsClient.streamNews(

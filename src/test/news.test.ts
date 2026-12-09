@@ -44,10 +44,10 @@ const mockNewsCategoriesResponse = [
 ];
 
 const mockNewsLanesResponse = [
-  { id: "global_macro", label: "Global Macro" },
-  { id: "tr_ekonomi", label: "TR Ekonomi" },
-  { id: "bist", label: "BIST" },
-  { id: "fast_movers", label: "Fast Movers" }
+  { id: "global_macro", name: "Global business / macro" },
+  { id: "tr_ekonomi", name: "Turkish economy / macro" },
+  { id: "bist", name: "Borsa İstanbul / company news" },
+  { id: "fast_movers", name: "Ticker-heavy, fast-flow" }
 ];
 
 const mockNewsHighlightsPaginatedResponse = {
@@ -200,7 +200,7 @@ describe("NewsClient", () => {
       if (resp.length > 0) {
         const l = resp[0];
         expect(typeof l.id).toBe("string");
-        expect(typeof l.label).toBe("string");
+        expect(typeof l.name).toBe("string");
       }
     });
 
@@ -486,13 +486,13 @@ describe("NewsClient", () => {
         expect(resp).toEqual(mockNewsLanesResponse);
       });
 
-      test("sends region when provided", async () => {
+      test("sends region and locale when provided", async () => {
         cli.request.mockResolvedValueOnce({ data: mockNewsLanesResponse });
 
-        await client.getNewsLanes(Region.Us);
+        await client.getNewsLanes(Region.Tr, Locale.Tr);
 
         const call = cli.request.mock.calls[0][0];
-        expect(call.params).toEqual({ region: Region.Us });
+        expect(call.params).toEqual({ region: Region.Tr, locale: Locale.Tr });
       });
 
       test("bubbles up request error", async () => {
