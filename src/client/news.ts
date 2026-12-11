@@ -132,7 +132,11 @@ export interface GetNewsParams {
  * Enum members and plain strings can be mixed; the API rejects unknown values with a 400.
  */
 export interface NewsContentFilters {
-  /** Keep news where a ticker (one of `symbols`, if given) has one of these relevances. */
+  /**
+   * Keep news where a ticker (one of `symbols`, if given) has one of these relevances.
+   * Tickers not classified yet match only on items from sources that ship their own tickers,
+   * such as NewsFilter.
+   */
   tickerRelevance?: (NewsTickerRelevance | string)[];
   /** `true` drops market wraps, "most traded" lists and top-gainer tables. */
   excludeListArticles?: boolean;
@@ -148,7 +152,10 @@ export interface NewsContentFilters {
  * `size` accepts any value from 1 to 100. Unset fields aren't sent.
  */
 export interface GetNewsV2Params extends GetNewsParams, NewsContentFilters {
-  /** 1-100 (percent). Limits how much of the result one publisher can take. */
+  /**
+   * 1-100 (percent). Limits how much of the result one publisher can take, page by page.
+   * Below 100, cursors work with any `orderByFields`.
+   */
   maxPublisherShare?: number;
   /** RFC3339 or YYYY-MM-DD (UTC). */
   publishedFrom?: string;
@@ -156,12 +163,12 @@ export interface GetNewsV2Params extends GetNewsParams, NewsContentFilters {
   publishedTo?: string;
   /** Filters on `updatedAt`, for incremental sync. Changes the default order to updatedAt asc. */
   updatedSince?: string;
-  /** The result as it was at that time. */
+  /** The result as it was at that time. Earliest 2026-11-12T11:04:00Z; earlier returns 400. */
   asOf?: string;
   /**
    * Up to 3 sort fields, e.g. `[[NewsOrderBy.QUALITY_SCORE_V2, SortDirection.Desc],
    * [NewsOrderBy.PUBLISHED_AT, SortDirection.Desc]]`. Replaces `orderBy` / `orderByDirection`.
-   * Cursors only work with a single field.
+   * Cursors only work with a single field, unless `maxPublisherShare` is below 100.
    */
   orderByFields?: NewsOrder[];
   /** `nextCursor` from the previous page. Can't be combined with `page`. */
@@ -246,7 +253,11 @@ export interface NewsV2 extends Omit<News, "relatedTickers"> {
 }
 
 export interface NewsPublisher {
+  /** Stable publisher key: the site URL for feed sources, the publisher name for NewsFilter publishers. Set on v2 and stream items. */
+  id?: string;
   name: string;
+  /** Publisher's website, "" when unknown. Set on v2 and stream items. */
+  url?: string;
   logoUrl: string | null;
 }
 
@@ -292,7 +303,7 @@ export interface NewsCategory {
 
 export interface NewsLaneInfo {
   id: NewsLane;
-  label: string;
+  name: string;
 }
 
 export interface NewsApiSource {
@@ -356,12 +367,13 @@ export class NewsClient extends Client {
     });
   }
 
-  async getNewsLanes(region?: Region): Promise<NewsLaneInfo[]> {
+  async getNewsLanes(region?: Region, locale?: Locale): Promise<NewsLaneInfo[]> {
     return this.sendRequest<NewsLaneInfo[]>({
       method: "GET",
       url: "/api/v1/news/lanes",
       params: {
         ...(region != null && { region }),
+        ...(locale != null && { locale }),
       },
     });
   }
